@@ -24,7 +24,7 @@ function imgUrl(cardId) {
     const imgs = JSON.parse(localStorage.getItem('k_imgs') || '{}');
     if (imgs[cardId]) return imgs[cardId];
   } catch(e) {}
-  return withV(`${BASE_URL}assets/${cardId}.webp`);
+  return withV(`${BASE_URL}./${cardId}.webp`);
 }
 
 function jsonUrl(name) {
