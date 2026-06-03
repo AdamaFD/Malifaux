@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin — Карты</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f0f1f6;--surface:#fff;--border:#e4e5ed;
+  --accent:#4f6cff;--accent-h:#3756e8;--accent-l:rgba(79,108,255,.1);
+  --txt:#1a1b1e;--txt2:#6b7080;--danger:#e05a6f;--success:#22c55e;
+  --r:12px;--rs:8px;--sh:0 2px 14px rgba(0,0,0,.07);--sh-lg:0 10px 40px rgba(0,0,0,.14);
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--txt);min-height:100vh}
+
+/* LOCK */
+#lock{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:9999;padding:20px}
+#lock.gone{display:none}
+.lock-box{background:var(--surface);border-radius:20px;padding:40px 32px;width:min(400px,100%);box-shadow:var(--sh-lg);display:flex;flex-direction:column;align-items:center;gap:16px}
+.lock-icon{font-size:44px}
+.lock-title{font-size:22px;font-weight:900;letter-spacing:-.5px}
+.lock-sub{font-size:13px;color:var(--txt2);text-align:center}
+.lock-form{width:100%;display:flex;flex-direction:column;gap:10px}
+.flabel{font-size:12px;font-weight:700;color:var(--txt2);margin-bottom:4px}
+.inp{width:100%;padding:12px 14px;border:1.5px solid var(--border);border-radius:var(--rs);font-size:14px;outline:none;transition:border-color .2s;background:var(--surface);color:var(--txt)}
+.inp:focus{border-color:var(--accent)}
+.inp.shake{animation:shake .35s ease}
+.err-msg{font-size:12px;font-weight:700;color:var(--danger);min-height:16px}
+.first-note{background:var(--accent-l);border:1px solid rgba(79,108,255,.2);border-radius:var(--rs);padding:12px 14px;font-size:12px;color:var(--accent);line-height:1.6;width:100%}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:11px 20px;border-radius:var(--rs);border:1.5px solid var(--border);background:var(--surface);font-size:14px;font-weight:700;cursor:pointer;transition:background .15s,border-color .15s;color:var(--txt);text-decoration:none;white-space:nowrap}
+.btn:hover{background:var(--bg)}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent);width:100%}
+.btn.primary:hover{background:var(--accent-h)}
+.btn.sm{padding:7px 14px;font-size:12px}
+.btn.danger{color:var(--danger);border-color:rgba(224,90,111,.25)}
+.btn.danger:hover{background:rgba(224,90,111,.06)}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.ghost:hover{background:var(--bg)}
+.btn:disabled{opacity:.4;pointer-events:none}
+
+/* APP */
+#app{display:none;flex-direction:column;min-height:100vh}
+#app.on{display:flex}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);height:56px;padding:0 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:200}
+.logo{font-size:17px;font-weight:900;letter-spacing:-.5px}
+.badge-admin{background:var(--accent-l);color:var(--accent);font-size:10px;font-weight:800;padding:3px 10px;border-radius:20px;letter-spacing:.04em}
+.topbar-l,.topbar-r{display:flex;align-items:center;gap:10px}
+
+/* SHELL */
+.shell{display:flex;flex:1;max-width:1240px;width:100%;margin:0 auto;padding:20px;gap:18px}
+.sidebar{width:200px;flex-shrink:0;display:flex;flex-direction:column;gap:2px;position:sticky;top:76px;height:fit-content}
+.nav-sec{font-size:10px;font-weight:800;color:var(--txt2);padding:8px 10px 4px;text-transform:uppercase;letter-spacing:.07em}
+.nav-btn{display:flex;align-items:center;gap:9px;padding:9px 12px;border-radius:var(--rs);font-size:13px;font-weight:600;cursor:pointer;color:var(--txt2);transition:background .12s,color .12s;border:none;background:none;width:100%;text-align:left}
+.nav-btn:hover{background:var(--surface);color:var(--txt)}
+.nav-btn.on{background:var(--accent-l);color:var(--accent)}
+.nav-ico{font-size:15px;width:20px;text-align:center}
+.content{flex:1;min-width:0;display:flex;flex-direction:column;gap:18px}
+.page{display:none;flex-direction:column;gap:18px}
+.page.on{display:flex}
+.panel{background:var(--surface);border-radius:var(--r);border:1px solid var(--border);padding:20px;box-shadow:var(--sh)}
+.panel-title{font-size:15px;font-weight:800;margin-bottom:6px;display:flex;align-items:center;gap:8px}
+.panel-sub{font-size:12px;color:var(--txt2);margin-bottom:16px}
+
+/* STATS */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px 14px;box-shadow:var(--sh)}
+.stat-v{font-size:28px;font-weight:900;line-height:1}
+.stat-l{font-size:11px;color:var(--txt2);margin-top:4px;font-weight:600}
+
+/* DASH LIST */
+.dlist{display:flex;flex-direction:column;gap:6px;max-height:440px;overflow-y:auto}
+.ditem{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:var(--rs);border:1px solid var(--border);background:#fafbfd;cursor:pointer;transition:border-color .15s}
+.ditem:hover{border-color:var(--accent)}
+.dthumb{width:48px;height:36px;object-fit:contain;border-radius:5px;background:#eee;flex-shrink:0}
+.dname{font-size:13px;font-weight:700}
+.dmeta{font-size:11px;color:var(--txt2)}
+
+/* CARDS */
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.ctile{border:1.5px solid var(--border);border-radius:var(--rs);padding:10px 8px 8px;display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;position:relative;transition:border-color .15s,box-shadow .15s,transform .15s;background:#fafbfd}
+.ctile:hover{border-color:var(--accent);box-shadow:0 4px 16px rgba(79,108,255,.18);transform:translateY(-2px)}
+.ctile.custom{border-color:var(--success)}
+.ctile img{width:88px;height:66px;object-fit:contain;border-radius:5px;background:#eee;display:block}
+.ctile-name{font-size:10px;font-weight:700;text-align:center;line-height:1.2;color:var(--txt);word-break:break-word}
+.ctile-id{font-size:9px;color:var(--txt2)}
+.ctile-ov{position:absolute;inset:0;border-radius:calc(var(--rs) - 2px);background:rgba(79,108,255,.85);color:#fff;font-size:11px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;opacity:0;transition:opacity .15s}
+.ctile:hover .ctile-ov{opacity:1}
+.ctile-tag{position:absolute;top:5px;right:5px;background:var(--success);color:#fff;font-size:8px;font-weight:800;padding:2px 5px;border-radius:20px}
+
+/* MODAL */
+.modal-wrap{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:5000;display:flex;align-items:center;justify-content:center;padding:16px;opacity:0;pointer-events:none;transition:opacity .2s}
+.modal-wrap.open{opacity:1;pointer-events:all}
+.modal-box{background:var(--surface);border-radius:18px;padding:20px;max-width:480px;width:100%;box-shadow:var(--sh-lg);display:flex;flex-direction:column;gap:14px;transform:scale(.94);transition:transform .2s;max-height:92vh;overflow-y:auto}
+.modal-wrap.open .modal-box{transform:scale(1)}
+.modal-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.modal-title{font-size:15px;font-weight:800}
+.preview-wrap{background:#f0f1f6;border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center;min-height:160px;position:relative}
+.preview-wrap img{max-width:100%;max-height:220px;object-fit:contain;display:block}
+.img-tag{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.48);color:#fff;font-size:10px;font-weight:700;padding:3px 9px;border-radius:20px}
+.drop-zone{border:2px dashed var(--border);border-radius:var(--rs);padding:22px 16px;text-align:center;font-size:13px;color:var(--txt2);cursor:pointer;transition:border-color .15s,background .15s;line-height:1.7}
+.drop-zone:hover,.drop-zone.drag{border-color:var(--accent);background:var(--accent-l)}
+.drop-zone b{color:var(--accent)}
+.modal-actions{display:flex;gap:8px;flex-wrap:wrap}
+.modal-msg{font-size:12px;font-weight:700;min-height:14px}
+.modal-msg.ok{color:var(--success)}
+.modal-msg.err{color:var(--danger)}
+
+/* LINKS */
+.links-layout{display:grid;grid-template-columns:220px 1fr;gap:16px;align-items:start}
+.sel{width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:var(--rs);font-size:13px;font-weight:600;outline:none;background:var(--surface);color:var(--txt);cursor:pointer;transition:border-color .2s}
+.sel:focus{border-color:var(--accent)}
+.link-card-prev{margin-top:10px;border-radius:var(--rs);overflow:hidden;background:#eee}
+.link-card-prev img{width:100%;display:block;max-height:130px;object-fit:contain}
+.link-rows{display:flex;flex-direction:column;gap:6px;margin-bottom:10px;max-height:300px;overflow-y:auto}
+.link-row{display:flex;align-items:center;gap:7px}
+.link-n{font-size:11px;font-weight:800;color:var(--txt2);width:16px;text-align:right;flex-shrink:0}
+.link-rm{background:none;border:none;color:var(--danger);font-size:18px;cursor:pointer;padding:3px 6px;border-radius:5px;line-height:1;transition:background .12s}
+.link-rm:hover{background:rgba(224,90,111,.1)}
+.links-foot{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.toast{font-size:12px;font-weight:700;color:var(--success);opacity:0;transition:opacity .3s}
+.toast.on{opacity:1}
+
+/* SETTINGS */
+.srow{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--border)}
+.srow:last-child{border-bottom:none;padding-bottom:0}
+.slabel{font-size:14px;font-weight:700}
+.ssub{font-size:12px;color:var(--txt2);margin-top:2px}
+.sval{font-size:13px;color:var(--txt2);font-weight:600;flex-shrink:0}
+.cred-form{display:flex;flex-direction:column;gap:9px;max-width:300px}
+.cred-msg{font-size:12px;font-weight:700;min-height:14px}
+.cred-msg.ok{color:var(--success)}
+.cred-msg.err{color:var(--danger)}
+.bar-wrap{background:var(--bg);border-radius:20px;height:8px;overflow:hidden;margin-top:6px;max-width:200px}
+.bar{height:100%;background:var(--accent);border-radius:20px;transition:width .4s}
+.danger-zone{border:1.5px solid rgba(224,90,111,.3);border-radius:var(--r);padding:16px}
+.danger-title{font-size:14px;font-weight:800;color:var(--danger);margin-bottom:8px}
+
+/* MOBILE */
+@media(max-width:700px){
+  .shell{flex-direction:column;padding:10px;gap:10px}
+  .sidebar{width:100%;position:static;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;gap:4px;padding-bottom:2px}
+  .nav-sec{display:none}
+  .nav-btn{flex:0 0 auto;padding:7px 14px;font-size:12px;border-radius:20px;border:1.5px solid var(--border);background:var(--surface)}
+  .nav-btn.on{background:var(--accent-l);border-color:var(--accent)}
+  .nav-ico{display:none}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .cards-grid{grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
+  .ctile img{width:72px;height:54px}
+  .links-layout{grid-template-columns:1fr}
+  .link-card-prev{display:none}
+  .panel{padding:14px}
+  .topbar{padding:0 14px}
+}
+
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}50%{transform:translateX(7px)}80%{transform:translateX(-4px)}}
+</style>
+</head>
+<body>
+
+<!-- LOCK -->
+<div id="lock">
+  <div class="lock-box">
+    <div class="lock-icon">🔐</div>
+    <div class="lock-title">Admin Panel</div>
+    <p class="lock-sub">Войдите для управления</p>
+    <div id="firstNote" class="first-note" style="display:none">
+      👋 <b>Первый запуск.</b> Придумайте логин и пароль — сохранятся в этом браузере.
+    </div>
+    <div class="lock-form">
+      <div><div class="flabel">Логин</div><input class="inp" id="lockLogin" type="text" placeholder="admin" autocomplete="username"></div>
+      <div><div class="flabel">Пароль</div><input class="inp" id="lockPass" type="password" placeholder="••••••••" autocomplete="current-password"></div>
+      <div class="err-msg" id="lockErr"></div>
+      <button class="btn primary" id="lockBtn">Войти →</button>
+    </div>
+    <a href="index.html" class="btn sm ghost">← На сайт</a>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <header class="topbar">
+    <div class="topbar-l">
+      <span class="logo">Карты</span>
+      <span class="badge-admin">ADMIN</span>
+    </div>
+    <div class="topbar-r">
+      <a href="index.html" class="btn sm">← На сайт</a>
+      <button class="btn sm danger" id="logoutBtn">Выйти</button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <nav class="sidebar">
+      <div class="nav-sec">Меню</div>
+      <button class="nav-btn on" data-page="Dashboard"><span class="nav-ico">📊</span>Дашборд</button>
+      <button class="nav-btn" data-page="Cards"><span class="nav-ico">🃏</span>Карты</button>
+      <button class="nav-btn" data-page="Links"><span class="nav-ico">🔗</span>Связи</button>
+      <button class="nav-btn" data-page="Settings"><span class="nav-ico">⚙️</span>Настройки</button>
+    </nav>
+
+    <div class="content">
+
+      <!-- DASHBOARD -->
+      <div class="page on" id="pageDashboard">
+        <div class="stats" id="statsRow"></div>
+        <div class="panel">
+          <div class="panel-title">🃏 Все карты</div>
+          <div class="dlist" id="dashList"></div>
+        </div>
+      </div>
+
+      <!-- CARDS -->
+      <div class="page" id="pageCards">
+        <div class="panel">
+          <div class="panel-title">🃏 Замена изображений</div>
+          <p class="panel-sub">Кликните на карту → выберите PNG/JPG/WebP. Хранится постоянно в браузере.</p>
+          <div class="cards-grid" id="cardsGrid"></div>
+        </div>
+      </div>
+
+      <!-- LINKS -->
+      <div class="page" id="pageLinks">
+        <div class="panel">
+          <div class="panel-title">🔗 Редактор связей</div>
+          <p class="panel-sub">Изменения сохраняются постоянно и сразу применяются на сайте.</p>
+          <div class="links-layout">
+            <div>
+              <div class="flabel" style="margin-bottom:6px">Карта</div>
+              <select class="sel" id="linkSel"></select>
+              <div class="link-card-prev" id="linkPrev"><img id="linkPrevImg" src="" alt=""></div>
+            </div>
+            <div>
+              <div class="flabel" style="margin-bottom:8px">Связи</div>
+              <div class="link-rows" id="linkRows"></div>
+              <div class="links-foot">
+                <button class="btn sm" id="addLinkBtn">+ Добавить</button>
+                <button class="btn sm primary" id="saveLinkBtn">💾 Сохранить</button>
+                <span class="toast" id="linkToast">✓ Сохранено</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SETTINGS -->
+      <div class="page" id="pageSettings">
+        <div class="panel">
+          <div class="panel-title">🔐 Учётные данные</div>
+          <p class="panel-sub">Смена логина и пароля</p>
+          <div class="cred-form">
+            <div><div class="flabel">Новый логин</div><input class="inp" id="newLogin" type="text" placeholder="admin"></div>
+            <div><div class="flabel">Новый пароль</div><input class="inp" id="newPass" type="password" placeholder="••••••••"></div>
+            <div><div class="flabel">Повторите пароль</div><input class="inp" id="newPass2" type="password" placeholder="••••••••"></div>
+            <div class="cred-msg" id="credMsg"></div>
+            <button class="btn primary" style="max-width:200px" id="saveCredBtn">Сохранить</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">💾 Хранилище (localStorage)</div>
+          <div class="srow">
+            <div><div class="slabel">Использовано</div><div class="bar-wrap"><div class="bar" id="storageBar" style="width:0%"></div></div></div>
+            <div class="sval" id="storageVal">—</div>
+          </div>
+          <div class="srow"><div class="slabel">Карт</div><div class="sval" id="sCardCount">—</div></div>
+          <div class="srow"><div class="slabel">Изменённых связей</div><div class="sval" id="sLinksCount">—</div></div>
+          <div class="srow"><div class="slabel">Заменённых изображений</div><div class="sval" id="sImgsCount">—</div></div>
+        </div>
+
+        <div class="panel danger-zone">
+          <div class="danger-title">⚠️ Сброс данных</div>
+          <p style="font-size:13px;color:var(--txt2);margin-bottom:12px">Возвращает исходные данные. Учётные данные не затрагивает.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn sm danger" id="resetLinksBtn">↩ Сбросить связи</button>
+            <button class="btn sm danger" id="resetImgsBtn">↩ Сбросить изображения</button>
+            <button class="btn sm danger" id="resetAllBtn">🗑 Сбросить всё</button>
+          </div>
+          <div class="cred-msg ok" id="resetMsg" style="margin-top:8px"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- CARD MODAL -->
+<div class="modal-wrap" id="cardModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div class="modal-title" id="modalTitle">Карта</div>
+      <button class="btn sm ghost" id="modalClose">✕</button>
+    </div>
+    <div class="preview-wrap">
+      <img id="modalImg" src="" alt="">
+      <span class="img-tag" id="modalTag">Оригинал</span>
+    </div>
+    <div class="drop-zone" id="dropZone">
+      📁 Перетащите PNG / JPG / WebP сюда<br><b>или нажмите для выбора</b>
+    </div>
+    <div class="modal-actions">
+      <button class="btn primary" id="modalSave" disabled>💾 Сохранить</button>
+      <button class="btn" id="modalReset">↩ Оригинал</button>
+      <button class="btn ghost" id="modalCancel">Отмена</button>
+    </div>
+    <div class="modal-msg" id="modalMsg"></div>
+  </div>
+</div>
+
+<input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp" style="display:none">
+
+<script>
+"use strict";
+
+/* ── DATA ────────────────────────────────────────────────────── */
+const CARDS_ORIGINAL = [
+  {id:1,  title:"Assassinate",                   links:[13,3,12]},
+  {id:2,  title:"Breakthrough",                  links:[1,10,5]},
+  {id:3,  title:"Detonate Charges",              links:[6,12,15]},
+  {id:4,  title:"Ensnare",                       links:[11,14,5]},
+  {id:5,  title:"Frame Job",                     links:[13,10,7]},
+  {id:6,  title:"Grave Robbing",                 links:[12,8,9]},
+  {id:7,  title:"Harness the Leyline",           links:[1,13,6]},
+  {id:8,  title:"Leave Your Mark",               links:[15,9,11]},
+  {id:9,  title:"Make It Look Like an Accident", links:[4,11,2]},
+  {id:10, title:"Public Demonstration",          links:[7,1,3]},
+  {id:11, title:"Reshape the Land",              links:[14,2,10]},
+  {id:12, title:"Runic Binding",                 links:[8,15,4]},
+  {id:13, title:"Scout the Rooftops",            links:[3,6,8]},
+  {id:14, title:"Search the Area",               links:[2,7,5]},
+  {id:15, title:"Take the Highground",           links:[8,12,3]},
+];
+
+const K = { creds:'k_creds', links:'k_links', imgs:'k_imgs', sess:'k_sess' };
+
+/* ── UTILS ───────────────────────────────────────────────────── */
+const lsGet = k => { try{ return JSON.parse(localStorage.getItem(k)); }catch{ return null; }};
+const lsSet = (k,v) => localStorage.setItem(k, JSON.stringify(v));
+
+function getCards(){
+  const saved = lsGet(K.links) || {};
+  return CARDS_ORIGINAL.map(c => ({...c, links: saved[c.id] ?? [...c.links]}));
+}
+function byId(id){ return getCards().find(c => String(c.id) === String(id)); }
+
+function getBase(){
+  const p = location.pathname.endsWith('/') ? location.pathname : location.pathname.replace(/[^/]+$/,'');
+  return `${location.origin}${p}`;
+}
+function imgSrc(id){
+  const imgs = lsGet(K.imgs) || {};
+  return imgs[id] || `${getBase()}assets/${id}.webp`;
+}
+function lsBytes(){
+  let b=0; for(let k in localStorage) if(localStorage.hasOwnProperty(k)) b+=(localStorage[k].length+k.length)*2;
+  return b;
+}
+
+/* ── AUTH ────────────────────────────────────────────────────── */
+const $ = id => document.getElementById(id);
+
+window.addEventListener('DOMContentLoaded', () => {
+  if(!lsGet(K.creds)){
+    $('firstNote').style.display = 'block';
+    $('lockBtn').textContent = 'Создать аккаунт →';
+  }
+  if(sessionStorage.getItem(K.sess) === '1'){ enter(); return; }
+  $('lockLogin').focus();
+});
+
+function doLogin(){
+  $('lockErr').textContent = '';
+  const login = $('lockLogin').value.trim();
+  const pass  = $('lockPass').value;
+  if(!login || !pass){ $('lockErr').textContent = 'Заполните оба поля'; return; }
+
+  const creds = lsGet(K.creds);
+  if(!creds){
+    if(pass.length < 4){ $('lockErr').textContent = 'Пароль минимум 4 символа'; return; }
+    lsSet(K.creds, {login, pass});
+    sessionStorage.setItem(K.sess, '1');
+    enter(); return;
+  }
+  if(login === creds.login && pass === creds.pass){
+    sessionStorage.setItem(K.sess, '1');
+    enter();
+  } else {
+    $('lockErr').textContent = 'Неверный логин или пароль';
+    [$('lockLogin'), $('lockPass')].forEach(el => {
+      el.classList.add('shake');
+      setTimeout(() => el.classList.remove('shake'), 400);
+    });
+    $('lockPass').value = '';
+  }
+}
+
+$('lockBtn').addEventListener('click', doLogin);
+[$('lockLogin'), $('lockPass')].forEach(el => el.addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); }));
+$('logoutBtn').addEventListener('click', () => { sessionStorage.removeItem(K.sess); location.reload(); });
+
+/* ── ENTER ───────────────────────────────────────────────────── */
+function enter(){
+  $('lock').classList.add('gone');
+  $('app').classList.add('on');
+  renderAll();
+}
+
+/* ── NAV ─────────────────────────────────────────────────────── */
+document.querySelectorAll('.nav-btn[data-page]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('on'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('on'));
+    btn.classList.add('on');
+    $('page' + btn.dataset.page).classList.add('on');
+    if(btn.dataset.page === 'Settings') renderSettings();
+  });
+});
+
+/* ── RENDER ──────────────────────────────────────────────────── */
+function renderAll(){ renderDashboard(); renderCardsGrid(); renderLinkSel(); renderSettings(); }
+
+/* DASHBOARD */
+function renderDashboard(){
+  const cards = getCards();
+  const imgs = lsGet(K.imgs) || {};
+  const savedLinks = lsGet(K.links) || {};
+  $('statsRow').innerHTML = `
+    <div class="stat"><div class="stat-v">${cards.length}</div><div class="stat-l">Карт</div></div>
+    <div class="stat"><div class="stat-v">${cards.reduce((s,c)=>s+c.links.length,0)}</div><div class="stat-l">Связей</div></div>
+    <div class="stat"><div class="stat-v">${Object.keys(savedLinks).length}</div><div class="stat-l">Изм. связей</div></div>
+    <div class="stat"><div class="stat-v">${Object.keys(imgs).length}</div><div class="stat-l">Заменено фото</div></div>
+  `;
+  const list = $('dashList');
+  list.innerHTML = '';
+  cards.forEach(card => {
+    const d = document.createElement('div');
+    d.className = 'ditem';
+    d.innerHTML = `<img class="dthumb" src="${imgSrc(card.id)}" alt="" onerror="this.style.opacity=.25">
+      <div><div class="dname">${card.title}</div><div class="dmeta">#${card.id} · Связей: ${card.links.length}</div></div>`;
+    d.addEventListener('click', () => {
+      document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('on'));
+      document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+      document.querySelector('.nav-btn[data-page="Cards"]').classList.add('on');
+      $('pageCards').classList.add('on');
+      setTimeout(() => openModal(card.id), 50);
+    });
+    list.appendChild(d);
+  });
+}
+
+/* CARDS GRID */
+function renderCardsGrid(){
+  const imgs = lsGet(K.imgs) || {};
+  $('cardsGrid').innerHTML = '';
+  getCards().forEach(card => {
+    const t = document.createElement('div');
+    t.className = 'ctile' + (imgs[card.id] ? ' custom' : '');
+    t.dataset.id = card.id;
+    t.innerHTML = `<img src="${imgSrc(card.id)}" alt="" onerror="this.style.opacity=.2">
+      <div class="ctile-name">${card.title}</div>
+      <div class="ctile-id">#${card.id}</div>
+      <div class="ctile-ov"><span style="font-size:20px">🔄</span>Заменить</div>
+      ${imgs[card.id] ? '<span class="ctile-tag">✓</span>' : ''}`;
+    t.addEventListener('click', () => openModal(card.id));
+    $('cardsGrid').appendChild(t);
+  });
+}
+
+/* ── CARD MODAL ──────────────────────────────────────────────── */
+let activeId = null, pendingUrl = null;
+
+function openModal(cardId){
+  activeId = cardId; pendingUrl = null;
+  $('modalSave').disabled = true;
+  $('modalMsg').textContent = '';
+  $('modalMsg').className = 'modal-msg';
+  $('fileInput').value = '';
+  const card = byId(cardId);
+  $('modalTitle').textContent = `#${card.id} — ${card.title}`;
+  const imgs = lsGet(K.imgs) || {};
+  $('modalImg').src = imgSrc(cardId);
+  $('modalTag').textContent = imgs[cardId] ? '📁 Заменено' : 'Оригинал';
+  $('cardModal').classList.add('open');
+}
+
+function closeModal(){ $('cardModal').classList.remove('open'); pendingUrl = null; }
+
+$('modalClose').addEventListener('click', closeModal);
+$('modalCancel').addEventListener('click', closeModal);
+$('cardModal').addEventListener('click', e => { if(e.target === $('cardModal')) closeModal(); });
+
+$('dropZone').addEventListener('click', () => $('fileInput').click());
+$('dropZone').addEventListener('dragover', e => { e.preventDefault(); $('dropZone').classList.add('drag'); });
+$('dropZone').addEventListener('dragleave', () => $('dropZone').classList.remove('drag'));
+$('dropZone').addEventListener('drop', e => { e.preventDefault(); $('dropZone').classList.remove('drag'); if(e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]); });
+$('fileInput').addEventListener('change', () => { if($('fileInput').files[0]) readFile($('fileInput').files[0]); });
+
+function readFile(file){
+  if(!['image/png','image/jpeg','image/webp'].includes(file.type)){
+    setModalMsg('❌ Только PNG, JPG или WebP', 'err'); return;
+  }
+  if(file.size > 2*1024*1024){
+    setModalMsg('❌ Файл слишком большой (макс. 2MB)', 'err'); return;
+  }
+  const reader = new FileReader();
+  reader.onload = e => {
+    pendingUrl = e.target.result;
+    $('modalImg').src = pendingUrl;
+    $('modalTag').textContent = '🆕 Новое';
+    $('modalSave').disabled = false;
+    setModalMsg(`📁 ${file.name} · ${(file.size/1024).toFixed(0)} KB`, '');
+  };
+  reader.readAsDataURL(file);
+}
+
+function setModalMsg(txt, cls){ $('modalMsg').textContent = txt; $('modalMsg').className = 'modal-msg' + (cls ? ' '+cls : ''); }
+
+$('modalSave').addEventListener('click', () => {
+  if(!pendingUrl || !activeId) return;
+  try {
+    const imgs = lsGet(K.imgs) || {};
+    imgs[activeId] = pendingUrl;
+    lsSet(K.imgs, imgs);
+    updateTile(activeId, pendingUrl, true);
+    setModalMsg('✅ Сохранено!', 'ok');
+    $('modalSave').disabled = true;
+    $('modalTag').textContent = '📁 Заменено';
+    notifyMain();
+    renderDashboard();
+    setTimeout(closeModal, 700);
+  } catch(e) {
+    setModalMsg(e.name==='QuotaExceededError' ? '❌ Мало места. Сбросьте старые фото в Настройках.' : '❌ Ошибка сохранения', 'err');
+  }
+});
+
+$('modalReset').addEventListener('click', () => {
+  const imgs = lsGet(K.imgs) || {};
+  delete imgs[activeId];
+  lsSet(K.imgs, imgs);
+  pendingUrl = null;
+  $('modalSave').disabled = true;
+  const orig = `${getBase()}assets/${activeId}.webp`;
+  $('modalImg').src = orig;
+  $('modalTag').textContent = 'Оригинал';
+  updateTile(activeId, orig, false);
+  setModalMsg('↩ Возвращён оригинал', 'ok');
+  notifyMain();
+  renderDashboard();
+});
+
+function updateTile(id, src, custom){
+  const tile = document.querySelector(`.ctile[data-id="${id}"]`);
+  if(!tile) return;
+  tile.querySelector('img').src = src;
+  tile.classList.toggle('custom', custom);
+  const tag = tile.querySelector('.ctile-tag');
+  if(custom && !tag){ const t=document.createElement('span'); t.className='ctile-tag'; t.textContent='✓'; tile.appendChild(t); }
+  if(!custom && tag) tag.remove();
+}
+
+/* ── LINKS ───────────────────────────────────────────────────── */
+function renderLinkSel(){
+  const sel = $('linkSel');
+  sel.innerHTML = '';
+  getCards().forEach(c => {
+    const o = document.createElement('option');
+    o.value = c.id; o.textContent = `#${c.id} — ${c.title}`;
+    sel.appendChild(o);
+  });
+  sel.removeEventListener('change', renderLinkRows);
+  sel.addEventListener('change', renderLinkRows);
+  renderLinkRows();
+}
+
+function renderLinkRows(){
+  const cardId = $('linkSel').value;
+  const card = byId(cardId);
+  $('linkPrevImg').src = imgSrc(card.id);
+  $('linkPrev').style.display = 'block';
+  $('linkRows').innerHTML = '';
+  (card?.links||[]).forEach((lid,i) => $('linkRows').appendChild(makeLinkRow(lid,i)));
+}
+
+function makeLinkRow(linkedId, idx){
+  const row = document.createElement('div');
+  row.className = 'link-row';
+  const n = document.createElement('span'); n.className='link-n'; n.textContent=idx+1;
+  const sel = document.createElement('select'); sel.className='sel';
+  getCards().forEach(c => {
+    const o = document.createElement('option');
+    o.value=c.id; o.textContent=`#${c.id} — ${c.title}`;
+    if(String(c.id)===String(linkedId)) o.selected=true;
+    sel.appendChild(o);
+  });
+  const rm = document.createElement('button'); rm.className='link-rm'; rm.textContent='×';
+  rm.addEventListener('click', () => { row.remove(); renum(); });
+  row.append(n,sel,rm); return row;
+}
+function renum(){ document.querySelectorAll('#linkRows .link-n').forEach((el,i)=>el.textContent=i+1); }
+
+$('addLinkBtn').addEventListener('click', () => {
+  const rows = $('linkRows');
+  if(rows.children.length >= 9) return;
+  rows.appendChild(makeLinkRow(getCards()[0]?.id, rows.children.length));
+});
+
+$('saveLinkBtn').addEventListener('click', () => {
+  const cardId = $('linkSel').value;
+  const newLinks = Array.from(document.querySelectorAll('#linkRows .sel'))
+    .map(s=>Number(s.value)).filter(id=>String(id)!==String(cardId));
+  const saved = lsGet(K.links)||{};
+  saved[cardId] = newLinks;
+  lsSet(K.links, saved);
+  notifyMain();
+  renderDashboard();
+  const t=$('linkToast'); t.classList.add('on'); setTimeout(()=>t.classList.remove('on'),2000);
+});
+
+/* ── SETTINGS ────────────────────────────────────────────────── */
+function renderSettings(){
+  const cards=getCards(), imgs=lsGet(K.imgs)||{}, links=lsGet(K.links)||{};
+  $('sCardCount').textContent = cards.length;
+  $('sLinksCount').textContent = Object.keys(links).length;
+  $('sImgsCount').textContent  = Object.keys(imgs).length;
+  const b = lsBytes(), kb = (b/1024).toFixed(0), pct = Math.min(100, Math.round(b/(5120*1024)*100));
+  $('storageVal').textContent = `${kb} KB / ~5 MB`;
+  $('storageBar').style.width = pct+'%';
+  $('storageBar').style.background = pct>80 ? 'var(--danger)' : 'var(--accent)';
+}
+
+$('saveCredBtn').addEventListener('click', () => {
+  const login=$('newLogin').value.trim(), pass=$('newPass').value, pass2=$('newPass2').value;
+  const msg = $('credMsg');
+  if(!login){ msg.textContent='Введите логин'; msg.className='cred-msg err'; return; }
+  if(pass.length<4){ msg.textContent='Минимум 4 символа'; msg.className='cred-msg err'; return; }
+  if(pass!==pass2){ msg.textContent='Пароли не совпадают'; msg.className='cred-msg err'; return; }
+  lsSet(K.creds,{login,pass});
+  msg.textContent='✅ Обновлено'; msg.className='cred-msg ok';
+  $('newLogin').value=$('newPass').value=$('newPass2').value='';
+  setTimeout(()=>msg.textContent='',2500);
+});
+
+$('resetLinksBtn').addEventListener('click', ()=>{ if(!confirm('Сбросить все связи?')) return; localStorage.removeItem(K.links); renderAll(); showReset('Связи сброшены'); });
+$('resetImgsBtn').addEventListener('click', ()=>{ if(!confirm('Сбросить все изображения?')) return; localStorage.removeItem(K.imgs); renderAll(); notifyMain(); showReset('Изображения сброшены'); });
+$('resetAllBtn').addEventListener('click', ()=>{ if(!confirm('Сбросить всё?')) return; localStorage.removeItem(K.links); localStorage.removeItem(K.imgs); renderAll(); notifyMain(); showReset('Всё сброшено'); });
+function showReset(t){ const el=$('resetMsg'); el.textContent=t; setTimeout(()=>el.textContent='',2500); }
+
+/* ── NOTIFY MAIN PAGE (if open in same tab) ──────────────────── */
+function notifyMain(){ window.dispatchEvent(new CustomEvent('adminDataChanged')); }
+</script>
+</body>
+</html>

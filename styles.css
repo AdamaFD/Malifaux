@@ -1,0 +1,792 @@
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; }   //курлыкген//
+body { background: #f5f6f8; color: #222; }
+ 
+/* ---------- Topbar ---------- */
+.topbar {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 12px; background: #fff;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+  position: sticky; top: 0; z-index: 50;
+}
+.icon-btn {
+  background: none; border: none; font-size: 22px;
+  padding: 6px 10px; border-radius: 10px; cursor: pointer;
+}
+.hidden { display: none; }
+ 
+/* ---------- Views ---------- */
+.view { display: none; padding: 12px; }
+.view.active { display: block; }
+ 
+/* ---------- Desktop layout ---------- */
+.desktop-shell { display: none; }
+ 
+@media (min-width: 920px) {
+  body { overflow: hidden; }
+  .view { display: none !important; }
+ 
+  .desktop-shell {
+    display: flex; gap: 14px; padding: 14px;
+    height: calc(100vh - 56px);
+  }
+ 
+  .sidebar {
+    width: 320px; background: #fff; border-radius: 16px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+    padding: 12px; overflow: auto;
+  }
+  .sidebar-title { font-weight: 800; margin-bottom: 10px; }
+ 
+  .sidebar-item {
+    padding: 10px; border-radius: 12px; cursor: pointer;
+    display: flex; justify-content: space-between; gap: 10px;
+  }
+  .sidebar-item:hover { background: rgba(0,0,0,0.04); }
+  .sidebar-item.active { background: rgba(79,108,255,0.16); }
+  .badge { opacity: .6; font-size: 12px; }
+ 
+  .desktop-main { flex: 1; min-width: 0; }
+ 
+  .panel {
+    background: #fff; border-radius: 16px;
+    padding: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+    height: 100%;
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+ 
+  .panel-title { margin-bottom: 10px; font-weight: 800; }
+  #desktopTree { flex: 1; min-height: 520px; overflow: visible; }
+}
+ 
+/* ---------- Mobile list (compact) ---------- */
+@media (max-width: 919px) {
+
+  .card-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px; /* меньше расстояние */
+  }
+
+  .card-item {
+    padding: 8px 10px;              /* меньше кнопки */
+    border-radius: 12px;
+    font-size: 13px;                /* уменьшили текст */
+    line-height: 1.2;
+    background: #fff;
+
+    border: 1.5px solid rgba(79,108,255,0.25);
+    text-align: center;
+    font-weight: 600;               /* не слишком жирный */
+    cursor: pointer;
+    user-select: none;
+
+    box-shadow: 0 3px 8px rgba(0,0,0,0.05);
+  }
+
+  .card-item h4 {
+    margin: 0;
+    font-size: 13px;                /* уменьшили заголовок */
+    font-weight: 600;
+
+    display: -webkit-box;
+    -webkit-line-clamp: 2;          /* максимум 2 строки */
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+}
+ 
+/* ---------- Mobile card view ---------- */
+@media (max-width: 919px) {
+  #descTab { display: flex; flex-direction: column; gap: 16px; }
+  .card-image-large {
+    width: 100%; height: 260px; object-fit: contain;
+    background: #f1f2f6; border-radius: 16px;
+    border: 1px solid rgba(0,0,0,0.08);
+  }
+}
+
+
+/* ---------- Mobile reorder ---------- */
+@media (max-width: 919px) {
+
+  /* Контейнер делаем управляемым по порядку */
+  #descTab {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Дерево карт теперь сверху */
+  .card-list {
+    order: 1;
+  }
+
+  /* Изображение уходит вниз */
+  .card-image-large {
+    order: 2;
+  }
+
+}
+
+/* ---------- Drawer ---------- */
+.drawer { position: fixed; inset: 0; display: none; z-index: 100; }
+.drawer.open { display: block; }
+.drawer-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.35); }
+.drawer-panel {
+  position: absolute; right: 0; top: 0; height: 100%;
+  width: min(420px, 92vw);
+  background: #fff; padding: 12px;
+  box-shadow: -6px 0 18px rgba(0,0,0,0.18);
+  display: flex; flex-direction: column;
+}
+.drawer-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.drawer-title { font-weight: 900; }
+ 
+/* ---------- Tree grid (9x6) ---------- */
+.tree {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  grid-template-rows: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+ 
+  width: 100%;
+  height: 100%;
+  padding: 10px;
+ 
+  border-radius: 12px;
+  border: 1px solid #eee;
+  background: #fff;
+ 
+  overflow: visible;
+}
+ 
+/* ---------- Nodes ---------- */
+.grid-node {
+  position: relative;
+  z-index: 1;
+  overflow: visible;
+ 
+  display: flex;
+  align-items: center;
+  justify-content: center;
+ 
+  padding: 8px;
+  border-radius: 12px;
+  text-align: center;
+ 
+  border: 1px solid rgba(0,0,0,0.10);
+  box-shadow: 0 6px 14px rgba(0,0,0,0.10);
+ 
+  cursor: pointer;
+  user-select: none;
+}
+ 
+.grid-node .node-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  line-height: 1.15;
+  word-break: break-word;
+  font-size: clamp(10px, 1.4vw, 14px);
+}
+ 
+/* Root (золотой) */
+.grid-node.root {
+  background: linear-gradient(180deg, rgba(255,246,204,0.95) 0%, rgba(242,210,107,0.88) 45%, rgba(224,185,75,0.86) 100%);
+  border: 1px solid rgba(180,140,40,0.75);
+  box-shadow:
+    inset 0 0 12px rgba(255, 255, 200, 0.55),
+    0 14px 28px rgba(180, 140, 40, 0.35);
+  font-weight: 900;
+}
+ /* ВЕТКА 0 — колонки 1,2,3 */
+#desktopTree .grid-node[style*="grid-row-start: 4"][style*="grid-column-start: 1"],
+#mobileTree  .grid-node[style*="grid-row-start: 4"][style*="grid-column-start: 1"] {
+  background: #1e3f8f ;
+  border-color: #1e3f8f ;
+  background-image: none ;
+  box-shadow: none ;
+  position: relative;
+z-index: 1;                      /хрень какая то две строки/
+
+}
+
+#desktopTree .grid-node[style*="grid-row-start: 4"][style*="grid-column-start: 2"],
+#mobileTree  .grid-node[style*="grid-row-start: 4"][style*="grid-column-start: 2"] {
+  background: #3c6fd1 ;
+  border-color: #3c6fd1 ;
+  background-image: none ;
+  box-shadow: none ;
+}
+
+#desktopTree .grid-node[style*="grid-row-start: 4"][style*="grid-column-start: 3"],
+#mobileTree  .grid-node[style*="grid-row-start: 4"][style*="grid-column-start: 3"] {
+  background: #6aa4ff ;
+  border-color: #6aa4ff ;
+  background-image: none ;
+  box-shadow: none ;
+}
+
+
+/* ВЕТКА 1 — колонки 4,5,6 */
+#desktopTree .grid-node[style*="grid-row-start: 4"][style*="grid-column-start: 4"],
+#mobileTree  .grid-node[style*="grid-row-start: 4"][style*="grid-column-start: 4"] {
+  background: #3d2f8f ;
+  border-color: #3d2f8f ;
+  background-image: none ;
+  box-shadow: none ;
+}
+
+#desktopTree .grid-node[style*="grid-row-start: 4"][style*="grid-column-start: 5"],
+#mobileTree  .grid-node[style*="grid-row-start: 4"][style*="grid-column-start: 5"] {
+  background: #6a5ac7 ;
+  border-color: #6a5ac7 ;
+  background-image: none ;
+  box-shadow: none ;
+}
+
+#desktopTree .grid-node[style*="grid-row-start: 4"][style*="grid-column-start: 6"],
+#mobileTree  .grid-node[style*="grid-row-start: 4"][style*="grid-column-start: 6"] {
+  background: #9a8aff ;
+  border-color: #9a8aff ;
+  background-image: none ;
+  box-shadow: none ;
+}
+
+
+/* ВЕТКА 2 — колонки 7,8,9 */
+#desktopTree .grid-node[style*="grid-row-start: 4"][style*="grid-column-start: 7"],
+#mobileTree  .grid-node[style*="grid-row-start: 4"][style*="grid-column-start: 7"] {
+  background: #b03048 ;
+  border-color: #b03048 ;
+  background-image: none ;
+  box-shadow: none ;
+}
+
+#desktopTree .grid-node[style*="grid-row-start: 4"][style*="grid-column-start: 8"],
+#mobileTree  .grid-node[style*="grid-row-start: 4"][style*="grid-column-start: 8"] {
+  background: #e05a6f ;
+  border-color: #e05a6f ;
+  background-image: none ;
+  box-shadow: none ;
+}
+
+#desktopTree .grid-node[style*="grid-row-start: 4"][style*="grid-column-start: 9"],
+#mobileTree  .grid-node[style*="grid-row-start: 4"][style*="grid-column-start: 9"] {
+  background: #ff8a9a ;
+  border-color: #ff8a9a ;
+  background-image: none ;
+  box-shadow: none ;
+}
+/* ВЕТКА 0 — колонки 1,2,3 (ряды 4,5,6) */
+#desktopTree .grid-node[data-col="1"][data-row="4"],
+#desktopTree .grid-node[data-col="1"][data-row="5"],
+#desktopTree .grid-node[data-col="1"][data-row="6"],
+#mobileTree  .grid-node[data-col="1"][data-row="4"],
+#mobileTree  .grid-node[data-col="1"][data-row="5"],
+#mobileTree  .grid-node[data-col="1"][data-row="6"] {
+  background: #2b57c7  ;
+  border-color: #2b57c7 ;
+  background-image: none ;
+  box-shadow: none ;
+}
+
+#desktopTree .grid-node[data-col="2"][data-row="4"],
+#desktopTree .grid-node[data-col="2"][data-row="5"],
+#desktopTree .grid-node[data-col="2"][data-row="6"],
+#mobileTree  .grid-node[data-col="2"][data-row="4"],
+#mobileTree  .grid-node[data-col="2"][data-row="5"],
+#mobileTree  .grid-node[data-col="2"][data-row="6"] {
+  background: #3c6fd1 ;
+  border-color: #3c6fd1 ;
+  background-image: none ;
+  box-shadow: none ;
+}
+
+#desktopTree .grid-node[data-col="3"][data-row="4"],
+#desktopTree .grid-node[data-col="3"][data-row="5"],
+#desktopTree .grid-node[data-col="3"][data-row="6"],
+#mobileTree  .grid-node[data-col="3"][data-row="4"],
+#mobileTree  .grid-node[data-col="3"][data-row="5"],
+#mobileTree  .grid-node[data-col="3"][data-row="6"] {
+  background: #6aa4ff;
+  border-color: #6aa4ff ;
+  background-image: none ;
+  box-shadow: none ;
+}
+
+
+/* ВЕТКА 1 — колонки 4,5,6 (ряды 4,5,6) */
+#desktopTree .grid-node[data-col="4"][data-row="4"],
+#desktopTree .grid-node[data-col="4"][data-row="5"],
+#desktopTree .grid-node[data-col="4"][data-row="6"],
+#mobileTree  .grid-node[data-col="4"][data-row="4"],
+#mobileTree  .grid-node[data-col="4"][data-row="5"],
+#mobileTree  .grid-node[data-col="4"][data-row="6"] {
+  background: #5445bd ;
+  border-color: #5445bd ;
+  background-image: none ;
+  box-shadow: none ;
+}
+
+#desktopTree .grid-node[data-col="5"][data-row="4"],
+#desktopTree .grid-node[data-col="5"][data-row="5"],
+#desktopTree .grid-node[data-col="5"][data-row="6"],
+#mobileTree  .grid-node[data-col="5"][data-row="4"],
+#mobileTree  .grid-node[data-col="5"][data-row="5"],
+#mobileTree  .grid-node[data-col="5"][data-row="6"] {
+  background: #6a5ac7 ;
+  border-color: #6a5ac7 ;
+  background-image: none ;
+  box-shadow: none ;
+}
+
+#desktopTree .grid-node[data-col="6"][data-row="4"],
+#desktopTree .grid-node[data-col="6"][data-row="5"],
+#desktopTree .grid-node[data-col="6"][data-row="6"],
+#mobileTree  .grid-node[data-col="6"][data-row="4"],
+#mobileTree  .grid-node[data-col="6"][data-row="5"],
+#mobileTree  .grid-node[data-col="6"][data-row="6"] {
+  background: #9a8aff ;
+  border-color: #9a8aff ;
+  background-image: none ;
+  box-shadow: none ;
+}
+
+
+/* ВЕТКА 2 — колонки 7,8,9 (ряды 4,5,6) */
+#desktopTree .grid-node[data-col="7"][data-row="4"],
+#desktopTree .grid-node[data-col="7"][data-row="5"],
+#desktopTree .grid-node[data-col="7"][data-row="6"],
+#mobileTree  .grid-node[data-col="7"][data-row="4"],
+#mobileTree  .grid-node[data-col="7"][data-row="5"],
+#mobileTree  .grid-node[data-col="7"][data-row="6"] {
+  background: #c6425a ;
+  border-color: #c6425a ;
+  background-image: none ;
+  box-shadow: none ;
+}
+
+#desktopTree .grid-node[data-col="8"][data-row="4"],
+#desktopTree .grid-node[data-col="8"][data-row="5"],
+#desktopTree .grid-node[data-col="8"][data-row="6"],
+#mobileTree  .grid-node[data-col="8"][data-row="4"],
+#mobileTree  .grid-node[data-col="8"][data-row="5"],
+#mobileTree  .grid-node[data-col="8"][data-row="6"] {
+  background: #e05a6f ;
+  border-color: #e05a6f ;
+  background-image: none;
+  box-shadow: none ;
+}
+
+#desktopTree .grid-node[data-col="9"][data-row="4"],
+#desktopTree .grid-node[data-col="9"][data-row="5"],
+#desktopTree .grid-node[data-col="9"][data-row="6"],
+#mobileTree  .grid-node[data-col="9"][data-row="4"],
+#mobileTree  .grid-node[data-col="9"][data-row="5"],
+#mobileTree  .grid-node[data-col="9"][data-row="6"] {
+  background: #ff8a9a ;
+  border-color: #ff8a9a ;
+  background-image: none ;
+  box-shadow: none ;
+}
+
+
+ 
+/* LEVEL 2 */
+#desktopTree .grid-node[style*="grid-column-start: 7"][style*="grid-row-start: 2"],
+#desktopTree .grid-node[style*="grid-column-start: 8"][style*="grid-row-start: 2"],
+#desktopTree .grid-node[style*="grid-column-start: 9"][style*="grid-row-start: 2"] {
+  background: linear-gradient(to bottom, #fff1eb, #ffd4c9) ;
+}
+
+/* LEVEL 3 */
+#desktopTree .grid-node[style*="grid-column-start: 7"][style*="grid-row-start: 3"],
+#desktopTree .grid-node[style*="grid-column-start: 8"][style*="grid-row-start: 3"],
+#desktopTree .grid-node[style*="grid-column-start: 9"][style*="grid-row-start: 3"] {
+  background: linear-gradient(to bottom, #ffd4c9, #ffb0b3) ;
+}
+/* LEVEL 2 — самый светлый */
+#desktopTree .grid-node[style*="grid-column-start: 1"][style*="grid-row-start: 2"],
+#desktopTree .grid-node[style*="grid-column-start: 2"][style*="grid-row-start: 2"],
+#desktopTree .grid-node[style*="grid-column-start: 3"][style*="grid-row-start: 2"] {
+  background: linear-gradient(to bottom, #e8faff, #c9ecff) ;
+}
+
+/* LEVEL 3 */
+#desktopTree .grid-node[style*="grid-column-start: 1"][style*="grid-row-start: 3"],
+#desktopTree .grid-node[style*="grid-column-start: 2"][style*="grid-row-start: 3"],
+#desktopTree .grid-node[style*="grid-column-start: 3"][style*="grid-row-start: 3"] {
+  background: linear-gradient(to bottom, #c9ecff, #9acbff) ;
+}
+
+
+
+
+/* LEVEL 2 */
+#desktopTree .grid-node[style*="grid-column-start: 4"][style*="grid-row-start: 2"],
+#desktopTree .grid-node[style*="grid-column-start: 5"][style*="grid-row-start: 2"],
+#desktopTree .grid-node[style*="grid-column-start: 6"][style*="grid-row-start: 2"] {
+  background: linear-gradient(to bottom, #f5efff, #e3d7ff) ;
+}
+
+/* LEVEL 3 */
+#desktopTree .grid-node[style*="grid-column-start: 4"][style*="grid-row-start: 3"],
+#desktopTree .grid-node[style*="grid-column-start: 5"][style*="grid-row-start: 3"],
+#desktopTree .grid-node[style*="grid-column-start: 6"][style*="grid-row-start: 3"] {
+  background: linear-gradient(to bottom, #e3d7ff, #c0b0ff) ;
+}
+
+/* Selected */
+/* ===== ОБЩЕЕ ВЫДЕЛЕНИЕ (для 1–3 уровня) ===== */
+.grid-node.selected:not([data-row="4"]):not([data-row="5"]):not([data-row="6"]) {
+  outline: 3px solid rgba(255, 210, 100, 0.85);
+  box-shadow: 0 0 0 4px rgba(255, 210, 100, 0.25);
+}
+
+/* ===== ВЫДЕЛЕНИЕ ДЛЯ 4–6 УРОВНЯ (шестиугольник) ===== */
+
+.grid-node[data-row="4"].selected::after,
+.grid-node[data-row="5"].selected::after,
+.grid-node[data-row="6"].selected::after {
+  content: "";
+  position: absolute;
+  inset: -4px; /* толщина рамки */
+  z-index: -2;
+
+  clip-path: polygon(
+    25% 0%, 75% 0%,
+    100% 50%,
+    75% 100%, 25% 100%,
+    0% 50%
+  );
+
+  background: rgba(255, 210, 100, 0.9);
+}
+/* ---------- Preview ---------- */
+.grid-node:hover,
+.grid-node.preview-open {
+  z-index: 99999;
+}
+ 
+.card-preview {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 220px;
+ 
+  background: #fff;
+  padding: 6px;
+  border-radius: 10px;
+  box-shadow: 0 20px 45px rgba(0,0,0,0.45);
+ 
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+ 
+  transition: opacity .18s ease, transform .18s ease;
+  z-index: 999999;
+}
+ 
+.card-preview img {
+  width: 100%;
+  display: block;
+  border-radius: 6px;
+}
+ 
+/* show preview (desktop hover + mobile longpress) */
+.grid-node:hover .card-preview,
+.grid-node.preview-open .card-preview {
+  opacity: 1;
+  visibility: visible;
+}
+ 
+/* rows 1–3 -> down, 4–6 -> up */
+.grid-node[data-row="1"] .card-preview,
+.grid-node[data-row="2"] .card-preview,
+.grid-node[data-row="3"] .card-preview {
+  top: 100%;
+  margin-top: 10px;
+}
+.grid-node[data-row="4"] .card-preview,
+.grid-node[data-row="5"] .card-preview,
+.grid-node[data-row="6"] .card-preview {
+  bottom: 100%;
+  margin-bottom: 10px;
+}
+
+
+/* Базовые стили для 4-го уровня (ряды 4, 5, 6) */
+.grid-node[data-row="4"],
+.grid-node[data-row="5"],
+.grid-node[data-row="6"] {
+  background: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  overflow: visible !important; /* Важно для превью */
+}
+
+/* Создаем шестиугольник через псевдоэлемент */
+.grid-node[data-row="4"]::before,
+.grid-node[data-row="5"]::before,
+.grid-node[data-row="6"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+  transition: transform 0.2s ease, filter 0.2s ease;
+}
+
+/* Стили при выборе (Selected) для шестиугольников */
+.grid-node.selected[data-row="4"]::before,
+.grid-node.selected[data-row="5"]::before,
+.grid-node.selected[data-row="6"]::before {
+  filter: drop-shadow(0 0 6px rgba(255, 210, 100, 0.9));
+  transform: scale(1.05);
+}
+
+/* Оптимизированные цвета для веток 4-го уровня */
+/* Ветка 0 (Синяя) */
+.grid-node[data-col="1"][data-row="4"]::before, .grid-node[data-col="1"][data-row="5"]::before, .grid-node[data-col="1"][data-row="6"]::before { background: #2b57c7; }
+.grid-node[data-col="2"][data-row="4"]::before, .grid-node[data-col="2"][data-row="5"]::before, .grid-node[data-col="2"][data-row="6"]::before { background: #3c6fd1; }
+.grid-node[data-col="3"][data-row="4"]::before, .grid-node[data-col="3"][data-row="5"]::before, .grid-node[data-col="3"][data-row="6"]::before { background: #6aa4ff; }
+
+/* Ветка 1 (Фиолетовая) */
+.grid-node[data-col="4"][data-row="4"]::before, .grid-node[data-col="4"][data-row="5"]::before, .grid-node[data-col="4"][data-row="6"]::before { background: #5445bd; }
+.grid-node[data-col="5"][data-row="4"]::before, .grid-node[data-col="5"][data-row="5"]::before, .grid-node[data-col="5"][data-row="6"]::before { background: #6a5ac7; }
+.grid-node[data-col="6"][data-row="4"]::before, .grid-node[data-col="6"][data-row="5"]::before, .grid-node[data-col="6"][data-row="6"]::before { background: #9a8aff; }
+
+/* Ветка 2 (Красная) */
+.grid-node[data-col="7"][data-row="4"]::before, .grid-node[data-col="7"][data-row="5"]::before, .grid-node[data-col="7"][data-row="6"]::before { background: #c6425a; }
+.grid-node[data-col="8"][data-row="4"]::before, .grid-node[data-col="8"][data-row="5"]::before, .grid-node[data-col="8"][data-row="6"]::before { background: #e05a6f; }
+.grid-node[data-col="9"][data-row="4"]::before, .grid-node[data-col="9"][data-row="5"]::before, .grid-node[data-col="9"][data-row="6"]::before { background: #ff8a9a; }
+
+
+
+
+
+@media (max-width: 919px) {
+
+  #mobileTree.tree {
+    height: 360px; /* уменьшаем высоту дерева */
+    gap: 6px;
+    padding: 6px;
+  }
+
+  #mobileTree .grid-node {
+    padding: 4px;
+    border-radius: 8px;
+  }
+
+  #mobileTree .grid-node .node-title {
+    font-size: 10px;
+    -webkit-line-clamp: 2;
+  }
+
+}
+
+
+@media (max-width: 919px) {
+
+  .tree {
+    height: auto !important;        /* убираем фиксированную высоту */
+    grid-template-rows: repeat(6, minmax(70px, auto)) !important;
+    gap: 6px !important;
+    padding: 6px !important;
+  }
+
+  .tree .grid-node {
+    min-height: 70px !important;
+    padding: 6px !important;
+  }
+
+  .tree .grid-node .node-title {@media (max-width: 919px) {
+
+  .desktop-shell,
+  .panel {
+    height: auto !important;
+  }
+
+}
+    font-size: 11px !important;
+  }
+
+}
+
+
+@media (max-width: 919px) {
+
+  /* уменьшаем само дерево */
+  .tree {
+    gap: 5px !important;
+    padding: 6px !important;
+  }
+
+  /* уменьшаем карточки */
+  .tree .grid-node {
+    padding: 4px !important;
+  }
+
+  /* текст полностью адаптивный */
+  .tree .grid-node .node-title {
+    font-size: 2.8vw !important;   /* масштабируется от ширины экрана */
+    line-height: 1.1 !important;
+
+    -webkit-line-clamp: unset !important;
+    overflow: visible !important;
+  }
+
+}
+
+
+@media (max-width: 919px) {
+
+  /* Делаем дерево квадратным */
+  .tree {
+    width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 1 / 1 !important; /* ключевая строка */
+    gap: 6px !important;
+    padding: 6px !important;
+  }
+
+  /* Убираем лишнее растягивание нод */
+  .tree .grid-node {
+    padding: 4px !important;
+  }
+
+  /* Адаптивный текст */
+  .tree .grid-node .node-title {
+    font-size: clamp(9px, 2.5vw, 12px) !important;
+    line-height: 1.1 !important;
+  }
+
+}
+
+
+
+
+@media (max-width: 919px) {
+
+  /* Дерево */
+  .tree {
+    width: 100% !important;
+    aspect-ratio: 1 / 1 !important;
+    height: auto !important;
+  }
+
+  /* Убираем растягивание grid */
+  .tree {
+    align-items: center !important;
+  }
+
+  /* Делаем каждую ноду квадратной */
+  .tree .grid-node {
+    aspect-ratio: 1 / 1 !important;
+    height: auto !important;
+    padding: 4px !important;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+}
+
+
+@media (max-width: 919px) {
+
+  /* Уменьшаем само дерево */
+  .tree {
+    gap: 4px !important;
+    padding: 4px !important;
+  }
+
+  /* Делаем строки ниже */
+  .tree {
+    grid-template-rows: repeat(6, minmax(40px, 1fr)) !important;
+  }
+
+  /* Уменьшаем ноды */
+  .tree .grid-node {
+    padding: 2px !important;
+    min-height: 38px !important;
+  }
+
+  /* Адаптивный текст */
+  .tree .grid-node .node-title {
+    font-size: clamp(6.5px, 1.8vw, 9px) !important;
+    line-height: 1.05 !important;
+  }
+
+}
+
+
+@media (max-width: 919px) {
+
+  /* 2 уровень */
+  .tree .grid-node[data-row="2"] {
+    background: linear-gradient(135deg, #6ea8ff, #4f6cff) !important;
+    color: #fff !important;
+  }
+
+  /* 3 уровень */
+  .tree .grid-node[data-row="3"] {
+    background: linear-gradient(135deg, #8b7bff, #6c5cff) !important;
+    color: #fff !important;
+  }
+
+}
+
+
+/* --- MOBILE PREVIEW FIXED AT BOTTOM --- */
+@media (max-width: 919px) {                     /* Включаем правила только на мобильных устройствах */
+
+  .card-preview {
+    position: fixed;                 /* фиксируем панель */
+    bottom: 0;                       /* прижимаем к низу */
+
+    width: 80%;                     /* ширина = 100% контейнера */
+    max-width: 600px;                /* ограничение, как у панели */
+    left: 60%;                       /* центрируем */
+    transform: translateX(-50%);     /* смещаем назад на половину ширины */
+
+    margin: 0;
+    padding: 2px;
+    border-radius: 16px 16px 0 0;
+    background: #fff;
+    box-shadow: 0 -8px 20px rgba(0,0,0,0.25);
+    z-index: 999999;
+  }
+
+  .card-preview img {
+    width: 100%;
+    height: auto;
+    max-height: 40vh;
+    object-fit: contain;
+  }
+
+  .grid-node[data-row] .card-preview {
+    top: auto !important;
+    bottom: 0 !important;
+    margin: 0 !important;
+  }
+}
+
+
+ 
+
+/* --- Admin link button --- */
+.admin-link-btn {
+  text-decoration: none;
+  color: inherit;
+  opacity: 0.35;
+  font-size: 22px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  transition: opacity 0.2s;
+}
+.admin-link-btn:hover { opacity: 1; background: rgba(0,0,0,0.05); }
